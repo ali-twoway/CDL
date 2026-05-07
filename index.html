@@ -1,0 +1,1394 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#0d1b3e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="施工日報">
+<link rel="manifest" href="manifest.json">
+<title>智慧監控工程 · 數位施工日報表</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700;900&family=JetBrains+Mono:wght@400;600&family=Bebas+Neue&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg-deep:    #060c1a;
+    --bg-surface: #0d1b3e;
+    --bg-card:    #111f45;
+    --bg-input:   #0a1530;
+    --accent:     #1a6cf0;
+    --accent-2:   #00d4ff;
+    --accent-3:   #f0a800;
+    --success:    #00c48c;
+    --danger:     #ff4d6a;
+    --text-1:     #e8f0ff;
+    --text-2:     #7b93cc;
+    --text-3:     #3d5080;
+    --border:     rgba(26,108,240,0.22);
+    --border-2:   rgba(0,212,255,0.15);
+    --glow:       rgba(26,108,240,0.4);
+    --section-h:  44px;
+    --radius:     10px;
+    --radius-lg:  16px;
+    --font-main:  'Noto Sans TC', sans-serif;
+    --font-mono:  'JetBrains Mono', monospace;
+    --font-hero:  'Bebas Neue', sans-serif;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html { font-size: 15px; scroll-behavior: smooth; }
+
+  body {
+    font-family: var(--font-main);
+    background: var(--bg-deep);
+    color: var(--text-1);
+    min-height: 100dvh;
+    overflow-x: hidden;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* ── SCANLINE OVERLAY ── */
+  body::before {
+    content: '';
+    position: fixed; inset: 0; z-index: 0; pointer-events: none;
+    background: repeating-linear-gradient(0deg,
+      transparent, transparent 2px,
+      rgba(0,0,0,0.04) 2px, rgba(0,0,0,0.04) 4px);
+  }
+
+  /* ── TOP HEADER ── */
+  .header {
+    position: sticky; top: 0; z-index: 100;
+    background: rgba(6,12,26,0.92);
+    backdrop-filter: blur(16px);
+    border-bottom: 1px solid var(--border);
+    padding: 0 16px;
+    display: flex; align-items: center; justify-content: space-between;
+    height: 56px;
+  }
+  .header-logo {
+    display: flex; align-items: center; gap: 10px;
+  }
+  .header-icon {
+    width: 32px; height: 32px;
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px;
+    box-shadow: 0 0 12px var(--glow);
+  }
+  .header-title {
+    font-family: var(--font-hero);
+    font-size: 1.2rem;
+    letter-spacing: 2px;
+    background: linear-gradient(90deg, var(--accent-2), var(--text-1));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  }
+  .header-date {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    color: var(--text-2);
+    background: var(--bg-surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 4px 8px;
+  }
+
+  /* ── PROGRESS BAR ── */
+  .progress-bar {
+    height: 3px;
+    background: var(--bg-surface);
+    position: sticky; top: 56px; z-index: 99;
+  }
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), var(--accent-2));
+    transition: width 0.4s ease;
+    box-shadow: 0 0 8px var(--accent-2);
+    width: 0%;
+  }
+
+  /* ── SECTION TABS NAV ── */
+  .section-nav {
+    display: flex; overflow-x: auto; gap: 0;
+    background: var(--bg-surface);
+    border-bottom: 1px solid var(--border);
+    scrollbar-width: none;
+    position: sticky; top: 59px; z-index: 98;
+  }
+  .section-nav::-webkit-scrollbar { display: none; }
+  .nav-tab {
+    flex: 0 0 auto;
+    padding: 10px 14px;
+    font-size: 0.72rem;
+    font-weight: 500;
+    color: var(--text-3);
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    transition: all 0.2s;
+    white-space: nowrap;
+    display: flex; align-items: center; gap: 5px;
+  }
+  .nav-tab.active {
+    color: var(--accent-2);
+    border-bottom-color: var(--accent-2);
+  }
+  .nav-tab:hover { color: var(--text-1); }
+
+  /* ── MAIN CONTENT ── */
+  .main { padding: 16px; max-width: 720px; margin: 0 auto; padding-bottom: 120px; }
+
+  /* ── SECTION CARD ── */
+  .section-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    margin-bottom: 16px;
+    overflow: hidden;
+    animation: fadeUp 0.4s ease both;
+  }
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(12px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .section-header {
+    display: flex; align-items: center; gap: 10px;
+    padding: 12px 16px;
+    background: linear-gradient(90deg, rgba(26,108,240,0.12), transparent);
+    border-bottom: 1px solid var(--border);
+  }
+  .section-badge {
+    font-size: 1rem;
+  }
+  .section-title {
+    font-size: 0.85rem;
+    font-weight: 700;
+    letter-spacing: 1px;
+    color: var(--accent-2);
+  }
+  .section-subtitle {
+    font-size: 0.68rem;
+    color: var(--text-3);
+    margin-left: auto;
+  }
+
+  .section-body { padding: 14px 16px; display: flex; flex-direction: column; gap: 12px; }
+
+  /* ── FIELD ROWS ── */
+  .field-row {
+    display: flex; flex-direction: column; gap: 5px;
+  }
+  .field-row.horizontal {
+    flex-direction: row; gap: 12px;
+  }
+  .field-row.horizontal .field-group { flex: 1; }
+
+  .field-label {
+    font-size: 0.72rem;
+    font-weight: 500;
+    color: var(--text-2);
+    letter-spacing: 0.5px;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .field-label .required {
+    color: var(--danger);
+    font-size: 0.8em;
+  }
+  .field-label .auto-badge {
+    background: rgba(0,196,140,0.15);
+    color: var(--success);
+    border: 1px solid rgba(0,196,140,0.3);
+    border-radius: 4px;
+    font-size: 0.6rem;
+    padding: 1px 5px;
+    font-family: var(--font-mono);
+  }
+
+  /* ── INPUTS ── */
+  input[type="text"],
+  input[type="number"],
+  input[type="date"],
+  select,
+  textarea {
+    width: 100%;
+    background: var(--bg-input);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    color: var(--text-1);
+    font-family: var(--font-main);
+    font-size: 0.85rem;
+    padding: 9px 12px;
+    transition: border-color 0.2s, box-shadow 0.2s;
+    appearance: none;
+    outline: none;
+    -webkit-appearance: none;
+  }
+  input:focus, select:focus, textarea:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(26,108,240,0.15);
+  }
+  input[readonly], select[disabled] {
+    background: rgba(13,27,62,0.5);
+    color: var(--text-3);
+    border-color: var(--text-3);
+    cursor: not-allowed;
+  }
+  input::placeholder, textarea::placeholder { color: var(--text-3); }
+  textarea { resize: vertical; min-height: 72px; line-height: 1.5; }
+
+  /* Auto-computed fields */
+  .auto-field {
+    background: rgba(0,196,140,0.06);
+    border-color: rgba(0,196,140,0.25) !important;
+    color: var(--success) !important;
+    font-family: var(--font-mono);
+    font-weight: 600;
+    font-size: 0.9rem;
+    cursor: default;
+  }
+
+  /* Select arrow */
+  .select-wrap { position: relative; }
+  .select-wrap::after {
+    content: '▾';
+    position: absolute; right: 12px; top: 50%; transform: translateY(-50%);
+    color: var(--accent-2); pointer-events: none; font-size: 0.85rem;
+  }
+  select { padding-right: 30px; cursor: pointer; }
+  select option { background: var(--bg-card); }
+
+  /* ── GPS BUTTON ── */
+  .gps-wrap { position: relative; }
+  .gps-btn {
+    position: absolute; right: 8px; top: 50%; transform: translateY(-50%);
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    border: none; border-radius: 6px;
+    color: #fff; font-size: 0.65rem; font-weight: 700;
+    padding: 4px 8px; cursor: pointer; letter-spacing: 0.5px;
+    display: flex; align-items: center; gap: 3px;
+    transition: opacity 0.2s;
+  }
+  .gps-btn:active { opacity: 0.7; }
+  .gps-btn.loading { animation: pulse 1s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.5} }
+  #location-input { padding-right: 72px; }
+
+  /* ── STATS ROW ── */
+  .stats-row {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
+  }
+  .stat-card {
+    background: var(--bg-input);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 10px 12px;
+  }
+  .stat-label { font-size: 0.65rem; color: var(--text-3); margin-bottom: 4px; letter-spacing: 0.5px; }
+  .stat-input-wrap { display: flex; align-items: center; gap: 6px; }
+  .stat-input-wrap input {
+    flex: 1; padding: 5px 8px; font-size: 0.9rem;
+    font-family: var(--font-mono); font-weight: 600;
+    text-align: right; border-radius: 6px;
+  }
+  .stat-unit { font-size: 0.7rem; color: var(--text-2); white-space: nowrap; }
+
+  /* ── PROGRESS RING ── */
+  .progress-summary {
+    display: flex; align-items: center; gap: 14px;
+    background: var(--bg-input); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 12px;
+  }
+  .ring-wrap { position: relative; flex-shrink: 0; }
+  .ring-label {
+    position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%);
+    font-family: var(--font-mono); font-size: 0.75rem; font-weight: 700;
+    color: var(--accent-2); text-align: center; line-height: 1;
+  }
+  .ring-text { font-size: 0.6rem; color: var(--text-3); }
+  .ring-info { flex: 1; display: flex; flex-direction: column; gap: 5px; }
+  .ring-row { display: flex; align-items: center; gap: 8px; }
+  .ring-row-label { font-size: 0.68rem; color: var(--text-2); flex: 1; }
+  .ring-row-val { font-family: var(--font-mono); font-size: 0.78rem; font-weight: 600; color: var(--text-1); }
+
+  /* ── WBS CHECKLIST ── */
+  .wbs-grid {
+    display: flex; flex-direction: column; gap: 4px;
+  }
+  .wbs-item {
+    display: flex; align-items: flex-start; gap: 10px;
+    padding: 8px 10px;
+    border-radius: 8px;
+    border: 1px solid transparent;
+    cursor: pointer;
+    transition: all 0.15s;
+    user-select: none;
+  }
+  .wbs-item:hover { background: rgba(26,108,240,0.06); border-color: var(--border); }
+  .wbs-item.checked {
+    background: rgba(26,108,240,0.1);
+    border-color: rgba(26,108,240,0.3);
+  }
+  .wbs-checkbox {
+    width: 18px; height: 18px; flex-shrink: 0;
+    border: 2px solid var(--text-3);
+    border-radius: 4px;
+    display: flex; align-items: center; justify-content: center;
+    margin-top: 1px;
+    transition: all 0.15s;
+  }
+  .wbs-item.checked .wbs-checkbox {
+    background: var(--accent);
+    border-color: var(--accent);
+  }
+  .wbs-check-icon { color: #fff; font-size: 11px; opacity: 0; transition: opacity 0.15s; }
+  .wbs-item.checked .wbs-check-icon { opacity: 1; }
+  .wbs-num {
+    font-family: var(--font-mono); font-size: 0.65rem;
+    color: var(--text-3); flex-shrink: 0; min-width: 22px; margin-top: 2px;
+  }
+  .wbs-item.checked .wbs-num { color: var(--accent); }
+  .wbs-text { font-size: 0.8rem; color: var(--text-2); line-height: 1.4; }
+  .wbs-item.checked .wbs-text { color: var(--text-1); }
+
+  .wbs-count-badge {
+    display: inline-flex; align-items: center; gap: 5px;
+    background: var(--bg-input); border: 1px solid var(--border);
+    border-radius: 20px; padding: 4px 10px;
+    font-size: 0.68rem; color: var(--text-2);
+    margin-bottom: 8px;
+  }
+  .wbs-count-badge strong { color: var(--accent-2); font-family: var(--font-mono); }
+
+  .wbs-search {
+    margin-bottom: 8px;
+    position: relative;
+  }
+  .wbs-search input {
+    padding-left: 32px;
+  }
+  .wbs-search::before {
+    content: '🔍';
+    position: absolute; left: 10px; top: 50%; transform: translateY(-50%);
+    font-size: 0.75rem; pointer-events: none;
+  }
+
+  /* ── PHOTO UPLOAD ── */
+  .photo-grid {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
+  }
+  .photo-slot {
+    aspect-ratio: 1;
+    border: 2px dashed var(--border);
+    border-radius: var(--radius);
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    gap: 4px; cursor: pointer;
+    transition: all 0.2s; position: relative; overflow: hidden;
+    background: var(--bg-input);
+  }
+  .photo-slot:hover { border-color: var(--accent); background: rgba(26,108,240,0.05); }
+  .photo-slot.has-image { border-style: solid; border-color: var(--accent); }
+  .photo-slot img {
+    position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
+  }
+  .photo-slot-icon { font-size: 1.4rem; }
+  .photo-slot-label { font-size: 0.6rem; color: var(--text-3); text-align: center; line-height: 1.3; }
+  .photo-delete {
+    position: absolute; top: 4px; right: 4px;
+    background: rgba(255,77,106,0.8); color: #fff;
+    border: none; border-radius: 50%;
+    width: 20px; height: 20px; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 10px; z-index: 2;
+  }
+  .add-photo-btn {
+    display: flex; align-items: center; gap: 8px;
+    background: rgba(26,108,240,0.1); border: 1px dashed var(--accent);
+    border-radius: var(--radius); padding: 10px 14px;
+    color: var(--accent-2); font-size: 0.8rem; cursor: pointer;
+    transition: all 0.2s; width: 100%; justify-content: center;
+    margin-top: 4px;
+  }
+  .add-photo-btn:hover { background: rgba(26,108,240,0.2); }
+  .photo-hint {
+    font-size: 0.68rem; color: var(--text-3);
+    background: rgba(240,168,0,0.08); border: 1px solid rgba(240,168,0,0.2);
+    border-radius: 6px; padding: 8px 10px; line-height: 1.5;
+  }
+  .photo-hint::before { content: '💡 '; }
+
+  /* ── SIGNATURE CANVAS ── */
+  .sig-container {
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    position: relative;
+  }
+  .sig-header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 6px 10px;
+    background: rgba(26,108,240,0.06);
+    border-bottom: 1px solid var(--border);
+    font-size: 0.7rem; color: var(--text-2);
+  }
+  .sig-clear {
+    background: none; border: 1px solid var(--border);
+    border-radius: 4px; color: var(--text-3);
+    font-size: 0.65rem; padding: 2px 8px; cursor: pointer;
+    transition: all 0.2s;
+  }
+  .sig-clear:hover { border-color: var(--danger); color: var(--danger); }
+  canvas {
+    display: block; width: 100%; height: 100px;
+    background: var(--bg-input);
+    cursor: crosshair; touch-action: none;
+  }
+  .sig-placeholder {
+    position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%);
+    font-size: 0.7rem; color: var(--text-3); pointer-events: none;
+    white-space: nowrap;
+  }
+
+  /* ── BOTTOM ACTIONS ── */
+  .bottom-bar {
+    position: fixed; bottom: 0; left: 0; right: 0; z-index: 200;
+    background: rgba(6,12,26,0.95);
+    backdrop-filter: blur(20px);
+    border-top: 1px solid var(--border);
+    padding: 12px 16px;
+    display: flex; gap: 10px;
+    max-width: 720px; margin: 0 auto;
+  }
+  .btn {
+    flex: 1; height: 48px; border: none; border-radius: var(--radius);
+    font-family: var(--font-main); font-weight: 700;
+    font-size: 0.85rem; cursor: pointer; transition: all 0.2s;
+    letter-spacing: 0.5px; display: flex; align-items: center; justify-content: center; gap: 6px;
+  }
+  .btn-draft {
+    background: var(--bg-card); border: 1px solid var(--border);
+    color: var(--text-2);
+  }
+  .btn-draft:hover { border-color: var(--accent); color: var(--accent-2); }
+  .btn-submit {
+    background: linear-gradient(135deg, var(--accent), #0e5cd4);
+    color: #fff; box-shadow: 0 4px 16px var(--glow);
+    flex: 2;
+  }
+  .btn-submit:hover { transform: translateY(-1px); box-shadow: 0 6px 20px var(--glow); }
+  .btn-submit:active { transform: translateY(0); }
+
+  /* ── TOAST ── */
+  .toast-container {
+    position: fixed; top: 70px; left: 50%; transform: translateX(-50%);
+    z-index: 999; display: flex; flex-direction: column; gap: 8px; pointer-events: none;
+  }
+  .toast {
+    background: var(--bg-card); border: 1px solid var(--border);
+    border-radius: 8px; padding: 10px 16px;
+    font-size: 0.78rem; color: var(--text-1);
+    display: flex; align-items: center; gap: 8px;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.4);
+    animation: toastIn 0.3s ease;
+    white-space: nowrap;
+  }
+  @keyframes toastIn { from { opacity:0; transform:translateY(-8px) } to { opacity:1; transform:translateY(0) } }
+  .toast.success { border-color: rgba(0,196,140,0.4); }
+  .toast.error   { border-color: rgba(255,77,106,0.4); }
+
+  /* ── MODAL ── */
+  .modal-overlay {
+    position: fixed; inset: 0; z-index: 500;
+    background: rgba(6,12,26,0.8); backdrop-filter: blur(4px);
+    display: flex; align-items: flex-end; justify-content: center;
+    opacity: 0; pointer-events: none; transition: opacity 0.3s;
+  }
+  .modal-overlay.open { opacity: 1; pointer-events: all; }
+  .modal {
+    background: var(--bg-card); border: 1px solid var(--border);
+    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+    width: 100%; max-width: 720px; max-height: 90dvh;
+    overflow-y: auto;
+    padding: 20px 16px 40px;
+    transform: translateY(40px); transition: transform 0.3s;
+  }
+  .modal-overlay.open .modal { transform: translateY(0); }
+  .modal-title {
+    font-size: 1rem; font-weight: 700; margin-bottom: 16px;
+    display: flex; align-items: center; gap: 8px; color: var(--accent-2);
+  }
+  .modal-close {
+    margin-left: auto; background: none; border: 1px solid var(--border);
+    border-radius: 50%; width: 28px; height: 28px; cursor: pointer;
+    color: var(--text-2); font-size: 0.8rem; display: flex;
+    align-items: center; justify-content: center; transition: all 0.2s;
+  }
+  .modal-close:hover { border-color: var(--danger); color: var(--danger); }
+
+  /* ── STATUS INDICATOR ── */
+  .status-strip {
+    display: flex; gap: 8px; align-items: center;
+    padding: 8px 12px;
+    background: var(--bg-input); border: 1px solid var(--border);
+    border-radius: var(--radius); font-size: 0.68rem; color: var(--text-2);
+  }
+  .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--success); animation: blink 2s infinite; }
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.3} }
+  .dot.offline { background: var(--danger); animation: none; }
+
+  /* ── DIVIDER ── */
+  .divider {
+    height: 1px; background: var(--border); margin: 4px 0;
+  }
+
+  /* ── RESPONSIVE ── */
+  @media (min-width: 540px) {
+    .photo-grid { grid-template-columns: repeat(4, 1fr); }
+    canvas { height: 120px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header class="header">
+  <div class="header-logo">
+    <div class="header-icon">📡</div>
+    <div>
+      <div class="header-title">SURV-REPORT</div>
+    </div>
+  </div>
+  <div class="header-date" id="header-date">--</div>
+</header>
+
+<!-- PROGRESS -->
+<div class="progress-bar"><div class="progress-fill" id="progress-fill"></div></div>
+
+<!-- SECTION NAV -->
+<nav class="section-nav">
+  <div class="nav-tab active" data-section="sec1">📍 基本資訊</div>
+  <div class="nav-tab" data-section="sec2">👷 人力進度</div>
+  <div class="nav-tab" data-section="sec3">📋 施工項目</div>
+  <div class="nav-tab" data-section="sec4">⚠️ 物料紀錄</div>
+  <div class="nav-tab" data-section="sec5">📷 影像簽核</div>
+</nav>
+
+<!-- MAIN -->
+<main class="main">
+
+  <!-- ── SECTION 1: 基本資訊 ── -->
+  <div class="section-card" id="sec1" style="animation-delay:0.05s">
+    <div class="section-header">
+      <span class="section-badge">📍</span>
+      <span class="section-title">第一區：專案基本資訊</span>
+      <span class="section-subtitle">自動化與快選</span>
+    </div>
+    <div class="section-body">
+
+      <div class="status-strip">
+        <div class="dot" id="online-dot"></div>
+        <span id="online-status">系統連線中</span>
+        <span style="margin-left:auto;font-family:var(--font-mono)" id="sync-time">--</span>
+      </div>
+
+      <div class="field-row horizontal">
+        <div class="field-group">
+          <div class="field-label">系統日期 <span class="auto-badge">AUTO</span></div>
+          <input type="text" id="sys-date" readonly class="auto-field" value="">
+        </div>
+        <div class="field-group">
+          <div class="field-label">填報時間 <span class="auto-badge">AUTO</span></div>
+          <input type="text" id="sys-time" readonly class="auto-field" value="">
+        </div>
+      </div>
+
+      <div class="field-row">
+        <div class="field-label">案號 <span class="auto-badge">SYSTEM</span></div>
+        <input type="text" id="case-no" readonly class="auto-field" value="SC-2026-0507-001">
+      </div>
+
+      <div class="field-row">
+        <div class="field-label">工程名稱 <span class="required">*</span></div>
+        <div class="select-wrap">
+          <select id="project-name">
+            <option value="">— 請選擇工程案 —</option>
+            <option value="P001">港務局智慧監控系統建置工程（第一期）</option>
+            <option value="P002">警政署道路監控擴充建置工程</option>
+            <option value="P003">台電變電站周界安全監控工程</option>
+            <option value="P004">市區道路無線網路佈建工程</option>
+            <option value="P005">高速公路車流監控系統維護工程</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="field-row">
+        <div class="field-label">施工地點 <span class="required">*</span></div>
+        <div class="gps-wrap">
+          <input type="text" id="location-input" placeholder="輸入施工地點，或點擊 GPS 定位">
+          <button class="gps-btn" id="gps-btn" onclick="getGPS()">📡 定位</button>
+        </div>
+      </div>
+
+      <div class="field-row">
+        <div class="field-label">天氣狀況</div>
+        <div class="select-wrap">
+          <select id="weather">
+            <option value="">— 選擇天氣 —</option>
+            <option>☀️ 晴天</option>
+            <option>⛅ 多雲</option>
+            <option>🌧️ 雨天</option>
+            <option>⛈️ 雷陣雨</option>
+            <option>🌬️ 強風</option>
+            <option>🌫️ 霧</option>
+          </select>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ── SECTION 2: 人力進度 ── -->
+  <div class="section-card" id="sec2" style="animation-delay:0.1s">
+    <div class="section-header">
+      <span class="section-badge">👷</span>
+      <span class="section-title">第二區：人力與進度數據</span>
+      <span class="section-subtitle">數值輸入</span>
+    </div>
+    <div class="section-body">
+
+      <div class="stats-row">
+        <div class="stat-card">
+          <div class="stat-label">本日出工數</div>
+          <div class="stat-input-wrap">
+            <input type="number" id="today-workers" min="0" max="999" placeholder="0" oninput="updateCumulative()">
+            <span class="stat-unit">人</span>
+          </div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">累計出工數 <span class="auto-badge" style="font-size:0.55rem">AUTO</span></div>
+          <div class="stat-input-wrap">
+            <input type="number" id="total-workers" class="auto-field" readonly placeholder="0">
+            <span class="stat-unit">人</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="stats-row">
+        <div class="stat-card">
+          <div class="stat-label">本日完成進度</div>
+          <div class="stat-input-wrap">
+            <input type="number" id="today-progress" min="0" max="100" step="0.1" placeholder="0.0" oninput="updateProgress()">
+            <span class="stat-unit">%</span>
+          </div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">累計完成進度 <span class="auto-badge" style="font-size:0.55rem">AUTO</span></div>
+          <div class="stat-input-wrap">
+            <input type="number" id="total-progress" class="auto-field" readonly placeholder="0.0">
+            <span class="stat-unit">%</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="progress-summary">
+        <div class="ring-wrap">
+          <svg width="70" height="70" viewBox="0 0 70 70">
+            <circle cx="35" cy="35" r="28" fill="none" stroke="rgba(26,108,240,0.15)" stroke-width="6"/>
+            <circle cx="35" cy="35" r="28" fill="none" stroke="url(#ringGrad)" stroke-width="6"
+              stroke-dasharray="175.9" stroke-dashoffset="175.9" stroke-linecap="round"
+              transform="rotate(-90 35 35)" id="progress-ring" style="transition:stroke-dashoffset 0.5s ease"/>
+            <defs>
+              <linearGradient id="ringGrad" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#1a6cf0"/>
+                <stop offset="100%" stop-color="#00d4ff"/>
+              </linearGradient>
+            </defs>
+          </svg>
+          <div class="ring-label">
+            <div id="ring-pct">0%</div>
+            <div class="ring-text">完成</div>
+          </div>
+        </div>
+        <div class="ring-info">
+          <div class="ring-row">
+            <span class="ring-row-label">累計出工</span>
+            <span class="ring-row-val"><span id="ring-workers">0</span> 人</span>
+          </div>
+          <div class="divider"></div>
+          <div class="ring-row">
+            <span class="ring-row-label">本日進度</span>
+            <span class="ring-row-val">+<span id="ring-today">0.0</span>%</span>
+          </div>
+          <div class="divider"></div>
+          <div class="ring-row">
+            <span class="ring-row-label">剩餘工程</span>
+            <span class="ring-row-val" id="ring-remain">100.0%</span>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ── SECTION 3: 施工項目 ── -->
+  <div class="section-card" id="sec3" style="animation-delay:0.15s">
+    <div class="section-header">
+      <span class="section-badge">📋</span>
+      <span class="section-title">第三區：標準化施工項目</span>
+      <span class="section-subtitle">WBS 工序動態表單</span>
+    </div>
+    <div class="section-body">
+
+      <div class="field-row">
+        <div class="field-label">本日預定項目（WBS 標準工序）<span class="required">*</span></div>
+        <div class="wbs-count-badge">
+          已選擇 <strong id="wbs-count">0</strong> / 23 項
+        </div>
+        <div class="wbs-search">
+          <input type="text" placeholder="搜尋工序項目…" id="wbs-search" oninput="filterWBS()">
+        </div>
+        <div class="wbs-grid" id="wbs-grid"></div>
+      </div>
+
+      <div class="field-row">
+        <div class="field-label">本日施工內容 <span class="required">*</span></div>
+        <textarea id="work-content" placeholder="簡述本日實際作業重點，例如：完成C區立柱基礎灌漿，進行攝影機安裝前置作業…" rows="4"></textarea>
+      </div>
+
+      <div class="field-row">
+        <div class="field-label">本日完成事項</div>
+        <textarea id="completed" placeholder="與預定項目核對，確認已完成部分，例如：□3 灌漿+養護 ✅完成，□5 立柱設置 50% 完成…" rows="3"></textarea>
+      </div>
+
+      <div class="field-row">
+        <div class="field-label">未完成事項 / 原因說明</div>
+        <textarea id="incomplete" placeholder="若預定項目未結案，須填寫原因與現況，例如：□8 管溝回填因地下管線確認延誤，預計明日完成…" rows="3"></textarea>
+      </div>
+
+      <div class="field-row">
+        <div class="field-label">明日預劃施工</div>
+        <textarea id="tomorrow-plan" placeholder="預填明日工班派發重點，例如：繼續立柱設置，預計完成C區全部5支，同時展開壁桿設置…" rows="3"></textarea>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ── SECTION 4: 物料紀錄 ── -->
+  <div class="section-card" id="sec4" style="animation-delay:0.2s">
+    <div class="section-header">
+      <span class="section-badge">⚠️</span>
+      <span class="section-title">第四區：物料與現場紀錄</span>
+      <span class="section-subtitle">狀況回報</span>
+    </div>
+    <div class="section-body">
+
+      <div class="field-row">
+        <div class="field-label">本日到料說明</div>
+        <textarea id="materials" placeholder="記錄進場線材、設備型號與數量，例如：
+• Cat6 UTP 網路線 500m ×2 捲
+• IP 攝影機 Sony SSC-G118 ×8 台
+• 不銹鋼管座 DN50 ×12 組" rows="4"></textarea>
+      </div>
+
+      <div class="field-row">
+        <div class="field-label">業主要求事項</div>
+        <textarea id="owner-request" placeholder="記錄港務局、警政或台電人員現場交辦事項，例如：
+• 港務局監工要求C3點位攝影機角度調整15°
+• 請確認設備接地阻值須達2Ω以下" rows="3"></textarea>
+      </div>
+
+      <div class="field-row">
+        <div class="field-label">備註說明</div>
+        <textarea id="remarks" placeholder="天氣狀況、產權協調異常、干擾作業等紀錄，例如：
+• 下午14:30起短暫陣雨，暫停戶外作業約1小時
+• 因鄰近攤商產權問題，B區開挖暫緩，待協調完成" rows="3"></textarea>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ── SECTION 5: 影像簽核 ── -->
+  <div class="section-card" id="sec5" style="animation-delay:0.25s">
+    <div class="section-header">
+      <span class="section-badge">📷</span>
+      <span class="section-title">第五區：影像佐證與電子簽核</span>
+      <span class="section-subtitle">附件 & 簽名</span>
+    </div>
+    <div class="section-body">
+
+      <div class="field-row">
+        <div class="field-label">施工照片上傳 <span class="required">*</span></div>
+        <div class="photo-hint">請拍攝施工前、施工中、施工後對比，以及隱蔽處（如接地防護包覆）特寫</div>
+        <div class="photo-grid" id="photo-grid"></div>
+        <label class="add-photo-btn">
+          📷 新增施工照片
+          <input type="file" accept="image/*" multiple style="display:none" id="photo-input" onchange="handlePhotos(this)">
+        </label>
+        <div style="font-size:0.68rem;color:var(--text-3);margin-top:4px" id="photo-count">已上傳 0 張</div>
+      </div>
+
+      <div class="divider"></div>
+
+      <div class="field-row">
+        <div class="field-label">施工人員簽名 <span class="required">*</span></div>
+        <div class="sig-container">
+          <div class="sig-header">
+            <span>✍️ 請在下方簽名區手寫簽名</span>
+            <button class="sig-clear" onclick="clearSig('sig1')">清除</button>
+          </div>
+          <canvas id="sig1" width="600" height="100"></canvas>
+          <div class="sig-placeholder" id="sig1-ph">點此開始簽名</div>
+        </div>
+      </div>
+
+      <div class="field-row">
+        <div class="field-label">監工人員簽名 <span class="required">*</span></div>
+        <div class="sig-container">
+          <div class="sig-header">
+            <span>✍️ 請在下方簽名區手寫簽名</span>
+            <button class="sig-clear" onclick="clearSig('sig2')">清除</button>
+          </div>
+          <canvas id="sig2" width="600" height="100"></canvas>
+          <div class="sig-placeholder" id="sig2-ph">點此開始簽名</div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+</main>
+
+<!-- BOTTOM BAR -->
+<div class="bottom-bar">
+  <button class="btn btn-draft" onclick="saveDraft()">💾 暫存草稿</button>
+  <button class="btn btn-submit" onclick="submitReport()">📤 提交日報</button>
+</div>
+
+<!-- TOAST CONTAINER -->
+<div class="toast-container" id="toast-container"></div>
+
+<!-- SUBMIT MODAL -->
+<div class="modal-overlay" id="submit-modal">
+  <div class="modal">
+    <div class="modal-title">
+      ✅ 確認提交日報
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div id="modal-summary" style="font-size:0.8rem;color:var(--text-2);line-height:1.8"></div>
+    <div style="display:flex;gap:10px;margin-top:20px">
+      <button class="btn btn-draft" style="flex:1" onclick="closeModal()">← 返回修改</button>
+      <button class="btn btn-submit" style="flex:2" onclick="confirmSubmit()">📤 確認提交</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ─────────────────────────────────────────────
+// WBS DATA
+// ─────────────────────────────────────────────
+const WBS_ITEMS = [
+  "整地 + 開挖",
+  "鋼筋 + 模板 + 預埋螺栓",
+  "灌漿 + 養護",
+  "設備接地地棒",
+  "立柱設置",
+  "壁桿、直立桿設置",
+  "淺挖 + 配管 + 警示帶",
+  "管溝 - 回填",
+  "避雷安裝（接地地棒 + 配管）",
+  "戶外箱安裝",
+  "戶外箱內設備安裝",
+  "攝影機安裝",
+  "無線設備安裝",
+  "佈纜（電源 + 訊號 + 光纖）",
+  "光纖熔接",
+  "攝影機功能測試",
+  "無線設備功能測試",
+  "遠端佈纜（電源 + 訊號 + 光纖）",
+  "遠端設備安裝",
+  "遠端功能測試",
+  "器材拆除，並送至指定位置",
+  "纜線拆除，並送至指定位置",
+  "立柱設施拆除，並送至指定位置"
+];
+
+const wbsSelected = new Set();
+let photos = [];
+const sigState = { sig1: false, sig2: false };
+const prevData = JSON.parse(localStorage.getItem('dailyReport_prev') || '{"workers":120,"progress":42.5}');
+
+// ─────────────────────────────────────────────
+// INIT
+// ─────────────────────────────────────────────
+function init() {
+  updateDateTime();
+  setInterval(updateDateTime, 1000);
+  renderWBS();
+  initSignatures();
+  initPhotoGrid();
+  updateOnlineStatus();
+  window.addEventListener('online', updateOnlineStatus);
+  window.addEventListener('offline', updateOnlineStatus);
+  loadDraft();
+  setupNavTabs();
+  setupFormProgress();
+
+  // Register SW
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  }
+}
+
+// ─────────────────────────────────────────────
+// DATE/TIME
+// ─────────────────────────────────────────────
+function updateDateTime() {
+  const now = new Date();
+  const d = now.toLocaleDateString('zh-TW', { year:'numeric', month:'2-digit', day:'2-digit' }).replace(/\//g, '-');
+  const t = now.toLocaleTimeString('zh-TW', { hour12: false });
+  document.getElementById('sys-date').value = d;
+  document.getElementById('sys-time').value = t;
+  document.getElementById('header-date').textContent = d;
+  document.getElementById('sync-time').textContent = t;
+}
+
+// ─────────────────────────────────────────────
+// ONLINE STATUS
+// ─────────────────────────────────────────────
+function updateOnlineStatus() {
+  const online = navigator.onLine;
+  document.getElementById('online-dot').className = 'dot' + (online ? '' : ' offline');
+  document.getElementById('online-status').textContent = online ? '系統連線中・資料即時同步' : '離線模式・資料暫存本機';
+}
+
+// ─────────────────────────────────────────────
+// GPS
+// ─────────────────────────────────────────────
+function getGPS() {
+  const btn = document.getElementById('gps-btn');
+  btn.classList.add('loading');
+  btn.textContent = '定位中…';
+  if (!navigator.geolocation) {
+    showToast('此裝置不支援 GPS 定位', 'error');
+    btn.classList.remove('loading');
+    btn.textContent = '📡 定位';
+    return;
+  }
+  navigator.geolocation.getCurrentPosition(
+    pos => {
+      const { latitude: lat, longitude: lng } = pos.coords;
+      document.getElementById('location-input').value = `GPS ${lat.toFixed(6)}, ${lng.toFixed(6)}`;
+      btn.classList.remove('loading');
+      btn.innerHTML = '✅ 已定位';
+      showToast(`✅ 定位成功：${lat.toFixed(4)}, ${lng.toFixed(4)}`, 'success');
+      setTimeout(() => { btn.innerHTML = '📡 定位'; }, 3000);
+    },
+    err => {
+      showToast('GPS 定位失敗，請手動輸入', 'error');
+      btn.classList.remove('loading');
+      btn.innerHTML = '📡 定位';
+    },
+    { timeout: 10000, enableHighAccuracy: true }
+  );
+}
+
+// ─────────────────────────────────────────────
+// CUMULATIVE CALC
+// ─────────────────────────────────────────────
+function updateCumulative() {
+  const today = parseInt(document.getElementById('today-workers').value) || 0;
+  const total = prevData.workers + today;
+  document.getElementById('total-workers').value = total;
+  document.getElementById('ring-workers').textContent = total;
+}
+
+function updateProgress() {
+  const today = parseFloat(document.getElementById('today-progress').value) || 0;
+  const total = Math.min(100, prevData.progress + today);
+  document.getElementById('total-progress').value = total.toFixed(1);
+  document.getElementById('ring-pct').textContent = total.toFixed(1) + '%';
+  document.getElementById('ring-today').textContent = today.toFixed(1);
+  document.getElementById('ring-remain').textContent = (100 - total).toFixed(1) + '%';
+
+  // Update ring
+  const circumference = 175.9;
+  const offset = circumference - (total / 100) * circumference;
+  document.getElementById('progress-ring').style.strokeDashoffset = offset;
+
+  updateFormProgress();
+}
+
+// ─────────────────────────────────────────────
+// WBS
+// ─────────────────────────────────────────────
+function renderWBS(filter = '') {
+  const grid = document.getElementById('wbs-grid');
+  grid.innerHTML = '';
+  WBS_ITEMS.forEach((item, i) => {
+    if (filter && !item.toLowerCase().includes(filter.toLowerCase())) return;
+    const el = document.createElement('div');
+    el.className = 'wbs-item' + (wbsSelected.has(i) ? ' checked' : '');
+    el.dataset.idx = i;
+    el.innerHTML = `
+      <div class="wbs-checkbox"><span class="wbs-check-icon">✓</span></div>
+      <span class="wbs-num">${String(i+1).padStart(2,'0')}.</span>
+      <span class="wbs-text">${item}</span>
+    `;
+    el.addEventListener('click', () => toggleWBS(i, el));
+    grid.appendChild(el);
+  });
+}
+
+function toggleWBS(idx, el) {
+  if (wbsSelected.has(idx)) {
+    wbsSelected.delete(idx);
+    el.classList.remove('checked');
+  } else {
+    wbsSelected.add(idx);
+    el.classList.add('checked');
+  }
+  document.getElementById('wbs-count').textContent = wbsSelected.size;
+  updateFormProgress();
+}
+
+function filterWBS() {
+  renderWBS(document.getElementById('wbs-search').value);
+}
+
+// ─────────────────────────────────────────────
+// PHOTOS
+// ─────────────────────────────────────────────
+function initPhotoGrid() {
+  renderPhotoGrid();
+}
+
+function renderPhotoGrid() {
+  const grid = document.getElementById('photo-grid');
+  grid.innerHTML = '';
+  photos.forEach((src, i) => {
+    const slot = document.createElement('div');
+    slot.className = 'photo-slot has-image';
+    slot.innerHTML = `
+      <img src="${src}" alt="施工照片 ${i+1}">
+      <button class="photo-delete" onclick="deletePhoto(${i})">✕</button>
+    `;
+    grid.appendChild(slot);
+  });
+  document.getElementById('photo-count').textContent = `已上傳 ${photos.length} 張`;
+  updateFormProgress();
+}
+
+function handlePhotos(input) {
+  const files = Array.from(input.files);
+  files.forEach(file => {
+    const reader = new FileReader();
+    reader.onload = e => {
+      photos.push(e.target.result);
+      renderPhotoGrid();
+    };
+    reader.readAsDataURL(file);
+  });
+  input.value = '';
+}
+
+function deletePhoto(idx) {
+  photos.splice(idx, 1);
+  renderPhotoGrid();
+}
+
+// ─────────────────────────────────────────────
+// SIGNATURE
+// ─────────────────────────────────────────────
+function initSignatures() {
+  ['sig1','sig2'].forEach(id => {
+    const canvas = document.getElementById(id);
+    const ctx = canvas.getContext('2d');
+    ctx.strokeStyle = '#00d4ff';
+    ctx.lineWidth = 2;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+
+    // Resize canvas to actual pixel size
+    function resizeCanvas() {
+      const rect = canvas.getBoundingClientRect();
+      canvas.width = rect.width * window.devicePixelRatio;
+      canvas.height = rect.height * window.devicePixelRatio;
+      ctx.scale(window.devicePixelRatio, window.devicePixelRatio);
+      ctx.strokeStyle = '#00d4ff';
+      ctx.lineWidth = 2;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+    }
+    resizeCanvas();
+    window.addEventListener('resize', resizeCanvas);
+
+    let drawing = false;
+    let lastX = 0, lastY = 0;
+
+    function getPos(e) {
+      const rect = canvas.getBoundingClientRect();
+      const src = e.touches ? e.touches[0] : e;
+      return { x: src.clientX - rect.left, y: src.clientY - rect.top };
+    }
+
+    function startDraw(e) {
+      e.preventDefault();
+      drawing = true;
+      const pos = getPos(e);
+      lastX = pos.x; lastY = pos.y;
+      ctx.beginPath();
+      ctx.moveTo(lastX, lastY);
+      sigState[id] = true;
+      document.getElementById(id + '-ph').style.opacity = '0';
+      updateFormProgress();
+    }
+
+    function draw(e) {
+      if (!drawing) return;
+      e.preventDefault();
+      const pos = getPos(e);
+      ctx.lineTo(pos.x, pos.y);
+      ctx.stroke();
+      lastX = pos.x; lastY = pos.y;
+    }
+
+    function endDraw(e) {
+      drawing = false;
+    }
+
+    canvas.addEventListener('mousedown', startDraw);
+    canvas.addEventListener('mousemove', draw);
+    canvas.addEventListener('mouseup', endDraw);
+    canvas.addEventListener('mouseleave', endDraw);
+    canvas.addEventListener('touchstart', startDraw, { passive: false });
+    canvas.addEventListener('touchmove', draw, { passive: false });
+    canvas.addEventListener('touchend', endDraw);
+  });
+}
+
+function clearSig(id) {
+  const canvas = document.getElementById(id);
+  const ctx = canvas.getContext('2d');
+  const rect = canvas.getBoundingClientRect();
+  ctx.clearRect(0, 0, canvas.width / window.devicePixelRatio, canvas.height / window.devicePixelRatio);
+  sigState[id] = false;
+  document.getElementById(id + '-ph').style.opacity = '1';
+  updateFormProgress();
+}
+
+// ─────────────────────────────────────────────
+// FORM PROGRESS
+// ─────────────────────────────────────────────
+function setupFormProgress() { updateFormProgress(); }
+
+function updateFormProgress() {
+  const checks = [
+    !!document.getElementById('project-name').value,
+    !!document.getElementById('location-input').value.trim(),
+    !!document.getElementById('today-workers').value,
+    !!document.getElementById('today-progress').value,
+    wbsSelected.size > 0,
+    !!document.getElementById('work-content').value.trim(),
+    photos.length > 0,
+    sigState.sig1,
+    sigState.sig2
+  ];
+  const pct = Math.round(checks.filter(Boolean).length / checks.length * 100);
+  document.getElementById('progress-fill').style.width = pct + '%';
+}
+
+document.querySelectorAll('input:not([readonly]), select, textarea').forEach(el => {
+  el.addEventListener('input', updateFormProgress);
+  el.addEventListener('change', updateFormProgress);
+});
+
+// ─────────────────────────────────────────────
+// NAV TABS
+// ─────────────────────────────────────────────
+function setupNavTabs() {
+  document.querySelectorAll('.nav-tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+      document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+      tab.classList.add('active');
+      const target = document.getElementById(tab.dataset.section);
+      if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  });
+
+  // Observer to update active tab on scroll
+  const sections = ['sec1','sec2','sec3','sec4','sec5'];
+  const observer = new IntersectionObserver(entries => {
+    entries.forEach(e => {
+      if (e.isIntersecting) {
+        const id = e.target.id;
+        document.querySelectorAll('.nav-tab').forEach(t => {
+          t.classList.toggle('active', t.dataset.section === id);
+        });
+      }
+    });
+  }, { threshold: 0.3 });
+
+  sections.forEach(id => {
+    const el = document.getElementById(id);
+    if (el) observer.observe(el);
+  });
+}
+
+// ─────────────────────────────────────────────
+// DRAFT
+// ─────────────────────────────────────────────
+function collectData() {
+  return {
+    sysDate: document.getElementById('sys-date').value,
+    caseNo: document.getElementById('case-no').value,
+    projectName: document.getElementById('project-name').value,
+    location: document.getElementById('location-input').value,
+    weather: document.getElementById('weather').value,
+    todayWorkers: document.getElementById('today-workers').value,
+    totalWorkers: document.getElementById('total-workers').value,
+    todayProgress: document.getElementById('today-progress').value,
+    totalProgress: document.getElementById('total-progress').value,
+    wbs: Array.from(wbsSelected),
+    workContent: document.getElementById('work-content').value,
+    completed: document.getElementById('completed').value,
+    incomplete: document.getElementById('incomplete').value,
+    tomorrowPlan: document.getElementById('tomorrow-plan').value,
+    materials: document.getElementById('materials').value,
+    ownerRequest: document.getElementById('owner-request').value,
+    remarks: document.getElementById('remarks').value,
+    photoCount: photos.length,
+    sig1: sigState.sig1,
+    sig2: sigState.sig2,
+  };
+}
+
+function saveDraft() {
+  try {
+    const data = collectData();
+    localStorage.setItem('dailyReport_draft', JSON.stringify(data));
+    showToast('💾 草稿已儲存至本機', 'success');
+  } catch(e) {
+    showToast('儲存失敗：' + e.message, 'error');
+  }
+}
+
+function loadDraft() {
+  try {
+    const raw = localStorage.getItem('dailyReport_draft');
+    if (!raw) return;
+    const d = JSON.parse(raw);
+    const map = {
+      'project-name': d.projectName,
+      'location-input': d.location,
+      'weather': d.weather,
+      'today-workers': d.todayWorkers,
+      'today-progress': d.todayProgress,
+      'work-content': d.workContent,
+      'completed': d.completed,
+      'incomplete': d.incomplete,
+      'tomorrow-plan': d.tomorrowPlan,
+      'materials': d.materials,
+      'owner-request': d.ownerRequest,
+      'remarks': d.remarks
+    };
+    Object.entries(map).forEach(([id, val]) => {
+      if (val) { const el = document.getElementById(id); if(el) el.value = val; }
+    });
+    if (d.wbs) { d.wbs.forEach(i => wbsSelected.add(i)); renderWBS(); document.getElementById('wbs-count').textContent = wbsSelected.size; }
+    if (d.todayWorkers) updateCumulative();
+    if (d.todayProgress) updateProgress();
+    showToast('📂 已載入上次草稿', 'success');
+  } catch(e) {}
+}
+
+// ─────────────────────────────────────────────
+// SUBMIT
+// ─────────────────────────────────────────────
+function submitReport() {
+  const data = collectData();
+  const missing = [];
+  if (!data.projectName) missing.push('工程名稱');
+  if (!data.location) missing.push('施工地點');
+  if (!data.todayWorkers) missing.push('本日出工數');
+  if (wbsSelected.size === 0) missing.push('預定施工項目');
+  if (!data.workContent.trim()) missing.push('本日施工內容');
+  if (photos.length === 0) missing.push('施工照片');
+  if (!sigState.sig1) missing.push('施工人員簽名');
+  if (!sigState.sig2) missing.push('監工人員簽名');
+
+  if (missing.length > 0) {
+    showToast('⚠️ 請完成：' + missing.join('、'), 'error');
+    return;
+  }
+
+  const wbsList = Array.from(wbsSelected).map(i => `${i+1}. ${WBS_ITEMS[i]}`).join('\n    ');
+  document.getElementById('modal-summary').innerHTML = `
+    <div style="display:grid;gap:8px">
+      <div style="background:var(--bg-input);border:1px solid var(--border);border-radius:8px;padding:12px">
+        <div style="color:var(--accent-2);font-weight:700;margin-bottom:8px;font-size:0.75rem">📋 日報摘要</div>
+        <div style="display:grid;grid-template-columns:auto 1fr;gap:4px 12px;align-items:baseline">
+          <span style="color:var(--text-3)">日期</span><span style="color:var(--text-1)">${data.sysDate}</span>
+          <span style="color:var(--text-3)">案號</span><span style="font-family:var(--font-mono);color:var(--success)">${data.caseNo}</span>
+          <span style="color:var(--text-3)">地點</span><span style="color:var(--text-1)">${data.location}</span>
+          <span style="color:var(--text-3)">出工</span><span style="color:var(--text-1)">${data.todayWorkers} 人（累計 ${data.totalWorkers} 人）</span>
+          <span style="color:var(--text-3)">進度</span><span style="color:var(--accent-2)">+${data.todayProgress}%（累計 ${data.totalProgress}%）</span>
+          <span style="color:var(--text-3)">照片</span><span style="color:var(--text-1)">${data.photoCount} 張</span>
+          <span style="color:var(--text-3)">WBS</span><span style="color:var(--text-1)">${wbsSelected.size} 項</span>
+          <span style="color:var(--text-3)">簽名</span><span style="color:var(--success)">施工員 ✅ · 監工 ✅</span>
+        </div>
+      </div>
+    </div>
+  `;
+  document.getElementById('submit-modal').classList.add('open');
+}
+
+function closeModal() {
+  document.getElementById('submit-modal').classList.remove('open');
+}
+
+function confirmSubmit() {
+  closeModal();
+  const btn = document.querySelector('.btn-submit');
+  btn.textContent = '⏳ 提交中…';
+  btn.disabled = true;
+
+  setTimeout(() => {
+    localStorage.removeItem('dailyReport_draft');
+    showToast('✅ 日報已成功提交！系統編號：' + document.getElementById('case-no').value, 'success');
+    btn.textContent = '✅ 已提交';
+    btn.style.background = 'linear-gradient(135deg, var(--success), #00a870)';
+    setTimeout(() => {
+      btn.textContent = '📤 提交日報';
+      btn.style.background = '';
+      btn.disabled = false;
+    }, 4000);
+  }, 1800);
+}
+
+// ─────────────────────────────────────────────
+// TOAST
+// ─────────────────────────────────────────────
+function showToast(msg, type = '') {
+  const container = document.getElementById('toast-container');
+  const toast = document.createElement('div');
+  toast.className = 'toast ' + type;
+  toast.textContent = msg;
+  container.appendChild(toast);
+  setTimeout(() => {
+    toast.style.opacity = '0';
+    toast.style.transform = 'translateY(-8px)';
+    toast.style.transition = 'all 0.3s';
+    setTimeout(() => toast.remove(), 300);
+  }, 3200);
+}
+
+// ─────────────────────────────────────────────
+// START
+// ─────────────────────────────────────────────
+init();
+</script>
+</body>
+</html>
